@@ -19,10 +19,10 @@ export const metadata = {
   description: "A genuinely useful daily web OS for everyone.",
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "48x48" },
-      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/midnight-os/favicon.ico", sizes: "48x48" },
+      { url: "/midnight-os/favicon.svg", type: "image/svg+xml" },
     ],
-    apple: "/apple-touch-icon.png",
+    apple: "/midnight-os/apple-touch-icon.png",
   },
 };
 

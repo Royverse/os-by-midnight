@@ -1,7 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'export',
-  /* config options here */
+  basePath: '/midnight-os',
+  trailingSlash: true,
 };
 
 export default nextConfig;
