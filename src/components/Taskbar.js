@@ -95,6 +95,8 @@ export default function Taskbar() {
                     <button
                         key={app.id}
                         onClick={() => handleAppClick(app)}
+                        aria-label={app.name}
+                        title={app.name}
                         style={{
                             position: 'relative',
                             background: 'transparent',
