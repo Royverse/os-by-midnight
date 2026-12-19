@@ -8,9 +8,13 @@ import { LayoutGrid, Folder, Settings, Terminal, Globe, FileText, Clock, Calcula
 export default function Taskbar() {
     const { windows, activeWindowId, openWindow, minimizeWindow, restoreWindow, focusWindow } = useWindowManager();
     const { theme } = useTheme(); // Get theme
-    const [time, setTime] = useState(new Date());
+    // The page is prerendered at build time, so the clock starts empty and is
+    // filled in after mount; a time in the static HTML would never match the
+    // visitor's and React would throw a hydration error (#418) on every load.
+    const [time, setTime] = useState(null);
 
     useEffect(() => {
+        setTime(new Date());
         const timer = setInterval(() => setTime(new Date()), 1000);
         return () => clearInterval(timer);
     }, []);
@@ -146,7 +150,7 @@ export default function Taskbar() {
                 fontWeight: 500,
                 fontVariantNumeric: 'tabular-nums'
             }}>
-                {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                {time ? time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
             </div>
         </nav>
     );
