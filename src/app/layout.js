@@ -1,3 +1,4 @@
+import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { WindowManagerProvider } from "../context/WindowManager";
@@ -37,6 +38,8 @@ export default function RootLayout({ children }) {
             {children}
           </WindowManagerProvider>
         </ThemeProvider>
+        {/* The animated signature tab icon (public/sig-favicon.js, built in portfolio-v1/brand/favicon). */}
+        <Script src="/midnight-os/sig-favicon.js?v=28de3e4442" strategy="afterInteractive" data-sig-motif="boot" data-sig-accent="#94A3B8" />
       </body>
     </html>
   );
