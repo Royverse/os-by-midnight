@@ -3,79 +3,100 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 
+// v86 is pinned: "@latest" renamed V86Starter to V86 and its npm package
+// stopped shipping the BIOS images, which left this app unable to boot.
+const V86_VERSION = '0.5.494';
+const V86_BUILD = `https://cdn.jsdelivr.net/npm/v86@${V86_VERSION}/build`;
+// SeaBIOS and the VGA BIOS from the v86 repository, pinned to a commit.
+const V86_BIOS = 'https://cdn.jsdelivr.net/gh/copy/v86@3d290f2fcdde31e41a70374fc87fc6ba19bc6849/bios';
+const FLOPPY_MAX = 2880 * 1024;
+
+// .iso boots as a CD; a small .img as a floppy, a larger one as a hard disk.
+function diskFor(file) {
+    const name = file.name.toLowerCase();
+    if (name.endsWith('.iso')) return { cdrom: { buffer: file } };
+    if (file.size <= FLOPPY_MAX) return { fda: { buffer: file } };
+    return { hda: { buffer: file } };
+}
+
 const VirtualMachine = () => {
     const screenRef = useRef(null);
-    const [emulator, setEmulator] = useState(null);
+    const emulatorRef = useRef(null);
     const [isRunning, setIsRunning] = useState(false);
     const [status, setStatus] = useState('Idle');
     const { theme } = useTheme();
 
-    useEffect(() => {
-        // Load v86 script dynamically
-        const script = document.createElement('script');
-        script.src = "https://unpkg.com/v86@latest/build/libv86.js";
-        script.async = true;
-        script.onload = () => {
-            console.log('v86 loaded');
-            setStatus('Ready to boot');
-        };
-        document.body.appendChild(script);
+    const stopEmulator = () => {
+        const emu = emulatorRef.current;
+        emulatorRef.current = null;
+        if (!emu) return;
+        try {
+            emu.stop();
+            emu.destroy();
+        } catch (e) {
+            console.error('Error stopping emulator:', e);
+        }
+    };
 
+    useEffect(() => {
+        // Load v86 once per page; reopening the window reuses it.
+        if (window.V86 || window.V86Starter) {
+            setStatus('Ready to boot');
+            return stopEmulator;
+        }
+        let script = document.querySelector('script[data-v86]');
+        if (!script) {
+            script = document.createElement('script');
+            script.src = `${V86_BUILD}/libv86.js`;
+            script.async = true;
+            script.dataset.v86 = V86_VERSION;
+            document.body.appendChild(script);
+        }
+        const ready = () => setStatus('Ready to boot');
+        const failed = () => setStatus('Error: the v86 engine could not be loaded.');
+        script.addEventListener('load', ready);
+        script.addEventListener('error', failed);
+        // Cleanup reads the ref, not state: a cleanup made on mount would only
+        // ever see the first value (null) and leave a booted machine running.
         return () => {
-            if (emulator) {
-                try {
-                    emulator.stop();
-                    emulator.destroy();
-                } catch (e) {
-                    console.error("Error stopping emulator cleanup:", e);
-                }
-            }
-            document.body.removeChild(script);
+            script.removeEventListener('load', ready);
+            script.removeEventListener('error', failed);
+            stopEmulator();
         };
     }, []);
 
     const handleFileSelect = (event) => {
         const file = event.target.files[0];
+        event.target.value = '';
         if (!file) return;
 
-        if (!window.V86Starter) {
+        const V86 = window.V86 || window.V86Starter;
+        if (!V86) {
             setStatus('Error: v86 Engine not loaded yet.');
             return;
         }
 
-        // Clean up previous instance if exists
-        if (emulator) {
-            emulator.stop();
-            emulator.destroy();
-        }
-
+        stopEmulator();
         setStatus(`Booting ${file.name}...`);
         setIsRunning(true);
 
         try {
-            const newEmulator = new window.V86Starter({
-                wasm_path: "https://unpkg.com/v86@latest/build/v86.wasm",
-                memory_size: 32 * 1024 * 1024,
-                vga_memory_size: 2 * 1024 * 1024,
+            const emu = new V86({
+                wasm_path: `${V86_BUILD}/v86.wasm`,
+                memory_size: 64 * 1024 * 1024,
+                vga_memory_size: 8 * 1024 * 1024,
                 screen_container: screenRef.current,
-                bios: {
-                    url: "https://unpkg.com/v86@latest/bios/seabios.bin",
-                },
-                vga_bios: {
-                    url: "https://unpkg.com/v86@latest/bios/vgabios.bin",
-                },
-                cdrom: {
-                    buffer: file // Pass the file object directly
-                },
+                bios: { url: `${V86_BIOS}/seabios.bin` },
+                vga_bios: { url: `${V86_BIOS}/vgabios.bin` },
+                ...diskFor(file),
                 autostart: true,
             });
 
-            newEmulator.add_listener("emulator-ready", () => {
+            emu.add_listener('emulator-ready', () => {
                 setStatus(`Running: ${file.name}`);
             });
 
-            setEmulator(newEmulator);
-
+            emulatorRef.current = emu;
         } catch (err) {
             console.error(err);
             setStatus(`Error: ${err.message}`);
@@ -129,6 +150,9 @@ const VirtualMachine = () => {
                     backgroundColor: '#000'
                 }}
             >
+                {/* v86 writes text mode into the first div and graphics into the canvas */}
+                <div style={{ whiteSpace: 'pre', font: '14px monospace', lineHeight: '14px', color: '#fff' }} />
+                <canvas style={{ display: 'none' }} />
                 <div style={{
                     position: 'absolute',
                     top: '50%',
