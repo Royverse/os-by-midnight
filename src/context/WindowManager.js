@@ -44,19 +44,15 @@ export const WindowManagerProvider = ({ children }) => {
 
     const closeWindow = useCallback((id) => {
         setWindows((prev) => prev.filter((w) => w.id !== id));
-        if (activeWindowId === id) {
-            setActiveWindowId(null);
-        }
-    }, [activeWindowId]);
+        setActiveWindowId((current) => (current === id ? null : current));
+    }, []);
 
     const minimizeWindow = useCallback((id) => {
         setWindows((prev) => prev.map((w) =>
             w.id === id ? { ...w, minimized: true } : w
         ));
-        if (activeWindowId === id) {
-            setActiveWindowId(null);
-        }
-    }, [activeWindowId]);
+        setActiveWindowId((current) => (current === id ? null : current));
+    }, []);
 
     const restoreWindow = useCallback((id) => {
         setWindows((prev) => prev.map((w) =>
@@ -82,6 +78,10 @@ export const WindowManagerProvider = ({ children }) => {
         setWindows((prev) => prev.map(w => w.id === id ? { ...w, size } : w));
     }, []);
 
+    const toggleMaximize = useCallback((id) => {
+        setWindows((prev) => prev.map(w => w.id === id ? { ...w, isMaximized: !w.isMaximized } : w));
+    }, []);
+
     const value = {
         windows,
         activeWindowId,
@@ -90,6 +90,7 @@ export const WindowManagerProvider = ({ children }) => {
         minimizeWindow,
         restoreWindow,
         focusWindow,
+        toggleMaximize,
         updateWindowPosition,
         updateWindowSize
     };

@@ -158,7 +158,7 @@ const VirtualMachine = () => {
                     top: '50%',
                     left: '50%',
                     transform: 'translate(-50%, -50%)',
-                    whiteSpace: 'pre',
+                    width: 'min(420px, calc(100% - 32px))',
                     textAlign: 'center',
                     color: '#666',
                     display: isRunning ? 'none' : 'block'

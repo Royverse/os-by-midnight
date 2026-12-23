@@ -53,11 +53,7 @@ export default function QuoteWidget() {
     if (!mounted) return null;
 
     return (
-        <div style={{
-            position: 'absolute',
-            bottom: '100px', // Align with FactWidget height-wise
-            left: '40px',   // Opposite side of FactWidget
-            width: '320px',
+        <div className="widget widget-quote" style={{
             backgroundColor: 'var(--surface)',
             backdropFilter: 'blur(20px)',
             borderRadius: '16px',
