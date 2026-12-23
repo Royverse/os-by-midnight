@@ -69,22 +69,12 @@ export default function Taskbar() {
     };
 
     return (
-        <nav aria-label="Desktop Taskbar" style={{
-            position: 'absolute',
-            bottom: '16px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            display: 'flex',
-            alignItems: 'center',
-            padding: '8px 16px',
+        <nav aria-label="Desktop Taskbar" className="dock" style={{
             backgroundColor: 'var(--surface)', // Use theme surface
             backdropFilter: 'blur(20px)',
             borderRadius: '24px',
             border: '1px solid var(--glass-border)',
             boxShadow: 'var(--shadow-lg)',
-            zIndex: 1000,
-            gap: '12px',
-            height: '64px',
         }}>
             {apps.map((app) => {
                 const isOpen = windows.find(w => w.id === app.id);
@@ -97,6 +87,7 @@ export default function Taskbar() {
                         onClick={() => handleAppClick(app)}
                         aria-label={app.name}
                         title={app.name}
+                        className="dock-app"
                         style={{
                             position: 'relative',
                             background: 'transparent',
@@ -108,10 +99,8 @@ export default function Taskbar() {
                             justifyContent: 'center',
                             width: '48px',
                             height: '48px',
-                            transition: 'transform 0.2s',
+                            flexShrink: 0,
                         }}
-                        onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.15) translateY(-4px)'}
-                        onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
                     >
                         <div style={{
                             width: '40px',
@@ -143,13 +132,14 @@ export default function Taskbar() {
                 );
             })}
 
-            <div style={{ width: '1px', height: '32px', backgroundColor: 'var(--border)', margin: '0 8px' }} />
+            <div className="dock-clock" style={{ width: '1px', height: '32px', backgroundColor: 'var(--border)', margin: '0 8px' }} />
 
             {/* Clock - simplified */}
-            <div style={{
+            <div className="dock-clock" style={{
                 color: 'var(--text-secondary)',
                 fontSize: '0.8rem',
                 fontWeight: 500,
+                whiteSpace: 'nowrap',
                 fontVariantNumeric: 'tabular-nums'
             }}>
                 {time ? time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}

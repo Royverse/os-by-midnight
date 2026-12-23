@@ -50,11 +50,7 @@ export default function FactWidget() {
     };
 
     return (
-        <div style={{
-            position: 'absolute',
-            bottom: '100px', // Above taskbar
-            right: '40px',
-            width: '300px',
+        <div className="widget widget-fact" style={{
             backgroundColor: 'var(--surface)',
             backdropFilter: 'blur(20px)', // Increased blur
             borderRadius: '16px',

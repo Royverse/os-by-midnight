@@ -1,113 +1,87 @@
 'use client';
 
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useWindowManager } from '../context/WindowManager';
 import { X, Minus, Square } from 'lucide-react';
 import { motion } from 'framer-motion';
 
-export default function WindowFrame({ window: win }) {
-    const { closeWindow, minimizeWindow, focusWindow, updateWindowPosition, updateWindowSize, activeWindowId } = useWindowManager();
-    const [isDragging, setIsDragging] = useState(false);
-    const [isResizing, setIsResizing] = useState(false);
-    const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
-    const [isControlsHovered, setIsControlsHovered] = useState(false);
-    const windowRef = useRef(null);
+const DOCK_SPACE = 88; // the dock and the gaps around it
+const GAP = 8;
 
-    const isActive = activeWindowId === win.id;
+const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
-    // Default size fallback if not set yet
-    const width = win.size ? win.size.width : 600;
-    const height = win.size ? win.size.height : 450;
-
-    const handleMouseDown = (e) => {
-        focusWindow(win.id);
-        if (e.target.closest('.window-controls') || e.target.closest('.resize-handle')) return;
-
-        setIsDragging(true);
-        const rect = windowRef.current.getBoundingClientRect();
-        setDragOffset({
-            x: e.clientX - rect.left,
-            y: e.clientY - rect.top
-        });
-    };
-
-    const handleResizeStart = (e) => {
-        e.stopPropagation();
-        e.preventDefault();
-        setIsResizing(true);
-        focusWindow(win.id);
-    };
-
+// The size of the screen, kept current when it is resized, rotated or unfolded
+function useViewport() {
+    const read = () => ({ width: window.innerWidth, height: window.innerHeight });
+    const [viewport, setViewport] = useState(read);
     useEffect(() => {
-        const handleMouseMove = (e) => {
-            if (isDragging) {
-                const newX = e.clientX - dragOffset.x;
-                const newY = e.clientY - dragOffset.y;
-                updateWindowPosition(win.id, { x: newX, y: newY });
-            }
-            if (isResizing) {
-                const newWidth = Math.max(300, e.clientX - win.position.x);
-                const newHeight = Math.max(200, e.clientY - win.position.y);
-                updateWindowSize(win.id, { width: newWidth, height: newHeight });
-            }
-        };
+        const update = () => setViewport(read());
+        window.addEventListener('resize', update);
+        return () => window.removeEventListener('resize', update);
+    }, []);
+    return viewport;
+}
 
-        const handleMouseUp = () => {
-            setIsDragging(false);
-            setIsResizing(false);
-        };
-
-        if (isDragging || isResizing) {
-            window.addEventListener('mousemove', handleMouseMove);
-            window.addEventListener('mouseup', handleMouseUp);
-        }
-        return () => {
-            window.removeEventListener('mousemove', handleMouseMove);
-            window.removeEventListener('mouseup', handleMouseUp);
-        };
-    }, [isDragging, isResizing, dragOffset, win.id, win.position.x, win.position.y, updateWindowPosition, updateWindowSize]);
+export default function WindowFrame({ window: win }) {
+    const { closeWindow, minimizeWindow, focusWindow, toggleMaximize, updateWindowPosition, updateWindowSize, activeWindowId } = useWindowManager();
+    const viewport = useViewport();
+    const [drag, setDrag] = useState(null);
 
     if (win.minimized) return null;
 
-    const getControlStyle = (type) => {
-        let activeBg;
-        switch (type) {
-            case 'close': activeBg = '#ff5f57'; break;
-            case 'minimize': activeBg = '#febc2e'; break;
-            case 'maximize': activeBg = '#27c93f'; break;
-        }
+    const isActive = activeWindowId === win.id;
+    const compact = viewport.width < 640 || viewport.height < 500;
+    const filled = compact || win.isMaximized;
 
-        const isLit = isActive || isControlsHovered;
-        const bg = isLit ? activeBg : 'rgba(255, 255, 255, 0.12)';
+    // A window always fits above the dock with its title bar on screen, whatever size it was left at
+    const room = { width: viewport.width - GAP * 2, height: viewport.height - GAP - DOCK_SPACE };
+    const width = filled ? room.width : Math.min(win.size.width, room.width);
+    const height = filled ? room.height : Math.min(win.size.height, room.height);
+    const x = filled ? GAP : clamp(win.position.x, GAP, viewport.width - GAP - width);
+    const y = filled ? GAP : clamp(win.position.y, GAP, viewport.height - DOCK_SPACE - 48);
 
-        return {
-            width: '12px',
-            height: '12px',
-            borderRadius: '50%',
-            backgroundColor: bg,
-            border: 'none',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 0,
-            transition: 'all 0.2s ease',
-            color: 'rgba(0, 0, 0, 0.65)',
-        };
+    const startDrag = (kind) => (e) => {
+        if (filled || e.button !== 0 || e.target.closest('.window-controls')) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setDrag(kind === 'move'
+            ? { kind, x: e.clientX - x, y: e.clientY - y }
+            : { kind, x: e.clientX - width, y: e.clientY - height });
     };
+
+    const moveDrag = (e) => {
+        if (!drag) return;
+        const to = { x: e.clientX - drag.x, y: e.clientY - drag.y };
+        if (drag.kind === 'move') updateWindowPosition(win.id, to);
+        else updateWindowSize(win.id, { width: Math.max(300, to.x), height: Math.max(200, to.y) });
+    };
+
+    const dragHandlers = (kind) => ({
+        onPointerDown: startDrag(kind),
+        onPointerMove: moveDrag,
+        onPointerUp: () => setDrag(null),
+        onPointerCancel: () => setDrag(null),
+    });
+
+    const controls = [
+        { label: 'Close', color: '#ff5f57', icon: X, size: 7, onClick: () => closeWindow(win.id) },
+        { label: 'Minimise', color: '#febc2e', icon: Minus, size: 7, onClick: () => minimizeWindow(win.id) },
+        // On a small screen every window already fills it
+        !compact && { label: win.isMaximized ? 'Restore' : 'Maximise', color: '#27c93f', icon: Square, size: 5, onClick: () => toggleMaximize(win.id) },
+    ].filter(Boolean);
 
     return (
         <motion.div
-            ref={windowRef}
-            onMouseDown={handleMouseDown}
+            role="dialog"
+            aria-label={win.title}
+            onPointerDown={() => focusWindow(win.id)}
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
             style={{
                 position: 'absolute',
-                top: win.position.y,
-                left: win.position.x,
+                top: y,
+                left: x,
                 width: width,
                 height: height,
                 backgroundColor: isActive ? 'var(--surface-active)' : 'var(--surface-inactive)',
@@ -125,15 +99,16 @@ export default function WindowFrame({ window: win }) {
             }}
         >
             {/* Title Bar */}
-            <div style={{
-                padding: '0.6rem 1.2rem',
+            <div {...dragHandlers('move')} style={{
+                padding: '0 0.6rem 0 1.2rem',
                 backgroundColor: 'rgba(255, 255, 255, 0.02)',
                 borderBottom: '1px solid var(--border)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 userSelect: 'none',
-                cursor: isDragging ? 'grabbing' : 'grab',
+                cursor: filled ? 'default' : drag ? 'grabbing' : 'grab',
+                touchAction: 'none',
                 flexShrink: 0,
                 transition: 'opacity 0.2s ease',
                 opacity: isActive ? 1 : 0.7
@@ -145,64 +120,37 @@ export default function WindowFrame({ window: win }) {
                     transition: 'color 0.2s ease'
                 }}>{win.title}</span>
 
-                <div 
-                    className="window-controls" 
-                    style={{ display: 'flex', gap: '8px', alignItems: 'center' }}
-                    onMouseEnter={() => setIsControlsHovered(true)}
-                    onMouseLeave={() => setIsControlsHovered(false)}
-                >
-                    {/* Close button (macOS red) */}
-                    <button
-                        onClick={(e) => { e.stopPropagation(); closeWindow(win.id); }}
-                        style={getControlStyle('close')}
-                    >
-                        <X size={7} strokeWidth={4} style={{ 
-                            opacity: isControlsHovered ? 1 : 0, 
-                            transition: 'opacity 0.15s ease' 
-                        }} />
-                    </button>
-
-                    {/* Minimize button (macOS yellow) */}
-                    <button
-                        onClick={(e) => { e.stopPropagation(); minimizeWindow(win.id); }}
-                        style={getControlStyle('minimize')}
-                    >
-                        <Minus size={7} strokeWidth={4} style={{ 
-                            opacity: isControlsHovered ? 1 : 0, 
-                            transition: 'opacity 0.15s ease' 
-                        }} />
-                    </button>
-
-                    {/* Maximize button (macOS green) */}
-                    <button
-                        onClick={(e) => { e.stopPropagation(); }}
-                        style={getControlStyle('maximize')}
-                    >
-                        <Square size={5} strokeWidth={4} style={{ 
-                            opacity: isControlsHovered ? 1 : 0, 
-                            transition: 'opacity 0.15s ease' 
-                        }} />
-                    </button>
+                <div className="window-controls" style={{ display: 'flex', alignItems: 'center' }}>
+                    {controls.map(({ label, color, icon: Icon, size, onClick }) => (
+                        <button key={label} className="window-control" aria-label={`${label} ${win.title}`} onClick={onClick}>
+                            <span
+                                className="window-control-dot"
+                                style={{ backgroundColor: isActive ? color : 'rgba(148, 148, 160, 0.45)' }}
+                            >
+                                <Icon size={size} strokeWidth={4} />
+                            </span>
+                        </button>
+                    ))}
                 </div>
             </div>
 
             {/* Content */}
             <div style={{ flex: 1, overflow: 'hidden', position: 'relative', display: 'flex', flexDirection: 'column' }}>
-                <div onMouseDown={(e) => e.stopPropagation()} style={{ flex: 1, overflow: 'auto' }}>
+                <div style={{ flex: 1, overflow: 'auto' }}>
                     {win.component}
                 </div>
 
                 {/* Resize Handle */}
-                <div
-                    className="resize-handle"
-                    onMouseDown={handleResizeStart}
+                {!filled && <div
+                    {...dragHandlers('resize')}
                     style={{
                         position: 'absolute',
                         bottom: 0,
                         right: 0,
-                        width: '16px',
-                        height: '16px',
+                        width: '24px',
+                        height: '24px',
                         cursor: 'nwse-resize',
+                        touchAction: 'none',
                         zIndex: 20,
                         display: 'flex',
                         alignItems: 'flex-end',
@@ -217,7 +165,7 @@ export default function WindowFrame({ window: win }) {
                         borderBottom: '2px solid var(--text-secondary)',
                         opacity: 0.5
                     }} />
-                </div>
+                </div>}
             </div>
         </motion.div>
     );

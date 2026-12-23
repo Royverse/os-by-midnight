@@ -125,8 +125,8 @@ const DesktopContent = () => {
     return (
         <main id="desktop-stage" style={{
             position: 'relative',
-            width: '100vw',
-            height: '100vh',
+            width: '100%',
+            height: '100%',
             overflow: 'hidden',
         }}>
             <DynamicBackground />
@@ -137,8 +137,10 @@ const DesktopContent = () => {
                 {/* Enable pointer events only for the widgets themselves */}
                 <div style={{ pointerEvents: 'auto', width: '100%', height: '100%', position: 'relative' }}>
                     <Greeting />
-                    <FactWidget />
-                    <QuoteWidget />
+                    <div className="widgets">
+                        <FactWidget />
+                        <QuoteWidget />
+                    </div>
                 </div>
             </div>
 
