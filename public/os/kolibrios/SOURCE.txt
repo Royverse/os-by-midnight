@@ -1,0 +1,18 @@
+KolibriOS 0.7.7.0+8930 (commit d50642c), English floppy image
+================================================================
+
+kolibri.img is the unmodified 1.44 MB floppy image from the KolibriOS
+nightly build kolibrios-0.7.7.0+8930-d50642c-img.7z, downloaded from
+https://builds.kolibrios.org/en_US/
+
+  sha256 of the archive: d90f8fdb574f3ab6be98f899f96244433bf0e1ff071c58736d4e55fa1aa73f54
+
+KolibriOS is free software by the KolibriOS team, released under the
+GNU General Public License, version 2 (see COPYING.TXT in this folder).
+Some programs on the image carry their own free licences.
+
+Source code: https://git.kolibrios.org/KolibriOS/kolibrios
+Project:     https://kolibrios.org/
+
+Midnight OS only serves this image so that the emulated PC (v86,
+https://github.com/copy/v86, BSD-2-Clause) has something to boot.

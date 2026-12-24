@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "Midnight OS Demo",
-  description: "A genuinely useful daily web OS for everyone.",
+  title: "Midnight OS",
+  description: "A desktop in the browser with a terminal, shared files and an emulated x86 PC that boots KolibriOS.",
   icons: {
     icon: [
       { url: "/midnight-os/favicon.ico", sizes: "48x48" },
