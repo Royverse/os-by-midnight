@@ -27,8 +27,6 @@ export default function WindowFrame({ window: win }) {
     const viewport = useViewport();
     const [drag, setDrag] = useState(null);
 
-    if (win.minimized) return null;
-
     const isActive = activeWindowId === win.id;
     const compact = viewport.width < 640 || viewport.height < 500;
     const filled = compact || win.isMaximized;
@@ -91,9 +89,10 @@ export default function WindowFrame({ window: win }) {
                 border: `1px solid ${isActive ? 'var(--accent)' : 'var(--border)'}`,
                 borderRadius: '12px',
                 boxShadow: isActive ? 'var(--shadow-active)' : 'var(--shadow-inactive)',
-                display: 'flex',
+                // Minimised windows stay mounted (hidden), so a running PC keeps running
+                display: win.minimized ? 'none' : 'flex',
                 flexDirection: 'column',
-                zIndex: isActive ? 100 : 10,
+                zIndex: 10 + win.z,
                 overflow: 'hidden',
                 transition: 'background-color 0.25s ease, backdrop-filter 0.25s ease, opacity 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease',
             }}

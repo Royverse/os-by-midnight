@@ -57,9 +57,9 @@ export default function Settings() {
             borderRadius: '8px',
             border: '1px solid var(--border)'
           }}>
-            <p><strong>OS by Midnight</strong></p>
+            <p><strong>Midnight OS</strong></p>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '4px' }}>
-              Version 1.0.0 (Alpha)
+              Version 1.1 · the PC is emulated by v86; the KolibriOS image is GPL-2.0
             </p>
           </div>
         </section>

@@ -2,17 +2,21 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { Power, SquareTerminal } from 'lucide-react';
+import { useWindowManager } from '../context/WindowManager';
+import { launch, bootPC } from '../lib/apps';
 
 export default function Greeting() {
-    const [greeting, setGreeting] = useState('Good Morning');
-    const [name, setName] = useState('User');
+    const wm = useWindowManager();
+    const [greeting, setGreeting] = useState('');
 
     useEffect(() => {
         const updateGreeting = () => {
             const h = new Date().getHours();
-            if (h < 12) setGreeting('Good Morning');
-            else if (h < 18) setGreeting('Good Afternoon');
-            else setGreeting('Good Evening');
+            if (h < 5) setGreeting('Good night');
+            else if (h < 12) setGreeting('Good morning');
+            else if (h < 18) setGreeting('Good afternoon');
+            else setGreeting('Good evening');
         };
 
         updateGreeting();
@@ -26,33 +30,19 @@ export default function Greeting() {
             animate={{ opacity: 1, x: '-50%', y: 0 }}
             transition={{ duration: 1, ease: 'easeOut' }}
             className="greeting"
-            style={{
-                position: 'absolute',
-                left: '50%',
-                width: 'calc(100% - 32px)',
-                textAlign: 'center',
-                zIndex: 1,
-                pointerEvents: 'none',
-                userSelect: 'none'
-            }}
         >
-            <h1 style={{
-                fontSize: 'clamp(2rem, min(9vw, 9vh), 4rem)',
-                fontWeight: 200,
-                color: 'var(--text-primary)', // Changed to theme variable
-                textShadow: '0 4px 20px rgba(0,0,0,0.1)', // Reduced shadow opacity for light theme compatibility
-                marginBottom: '8px',
-                letterSpacing: '-0.03em'
-            }}>
-                {greeting}, {name}.
-            </h1>
-            <p style={{
-                fontSize: 'clamp(1rem, 4vw, 1.2rem)',
-                color: 'var(--text-secondary)', // Changed to theme variable
-                fontWeight: 300
-            }}>
-                Welcome to the Midnight OS Demo.
-            </p>
+            {/* The greeting depends on the visitor's clock, so it is filled in after mount */}
+            <h1 className="greeting-title">{greeting || '\u00a0'}{greeting && '.'}</h1>
+            <p className="greeting-lead">A desktop in your browser, with a real x86 PC inside it.</p>
+            <div className="greeting-actions">
+                <button className="greeting-boot" onClick={() => bootPC(wm, 'kolibri')}>
+                    <Power size={16} aria-hidden="true" /> Boot KolibriOS
+                </button>
+                <button className="greeting-term" onClick={() => launch(wm.openWindow, 'terminal')}>
+                    <SquareTerminal size={16} aria-hidden="true" /> Open Terminal
+                </button>
+            </div>
+            <p className="greeting-note">A 1.44 MB operating system, booted from a floppy image by an emulator in this tab.</p>
         </motion.div>
     );
 }

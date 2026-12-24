@@ -49,9 +49,10 @@ export const ThemeProvider = ({ children }) => {
     }, [isAutoMode, theme]);
 
     // Handle manual toggle
-    const toggleTheme = () => {
+    // With 'light' or 'dark' it sets that theme; without, it switches
+    const toggleTheme = (target) => {
         setIsAutoMode(false); // Disable auto mode if user manually toggles
-        const newTheme = theme === 'light' ? 'dark' : 'light';
+        const newTheme = target === 'light' || target === 'dark' ? target : (theme === 'light' ? 'dark' : 'light');
         setTheme(newTheme);
         localStorage.setItem('midnight-theme', newTheme);
         document.documentElement.setAttribute('data-theme', newTheme);

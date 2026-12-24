@@ -1,108 +1,70 @@
 'use client';
 
-import React from 'react';
-import { useFileSystem } from '../hooks/useFileSystem';
-import { Folder, FileText, Image as ImageIcon, ArrowLeft, HardDrive } from 'lucide-react';
+import React, { useState } from 'react';
+import { Folder, FileText, Save, ArrowLeft, Home, Monitor, Download } from 'lucide-react';
+import { useWindowManager } from '../context/WindowManager';
+import { launch, bootPC } from '../lib/apps';
+import * as fs from '../lib/fs';
+
+const PLACES = [
+    { label: 'Home', path: fs.HOME, icon: Home },
+    { label: 'Desktop', path: `${fs.HOME}/Desktop`, icon: Monitor },
+    { label: 'Documents', path: `${fs.HOME}/Documents`, icon: FileText },
+    { label: 'Downloads', path: `${fs.HOME}/Downloads`, icon: Download },
+    { label: 'Floppy', path: '/media/floppy', icon: Save },
+];
 
 export default function FileManager() {
-    const { getCurrentFolder, navigateUp, openFolder, currentPath } = useFileSystem();
-    const currentFolder = getCurrentFolder();
+    fs.useFs();
+    const wm = useWindowManager();
+    const [cwd, setCwd] = useState(fs.HOME);
+    const items = fs.list(cwd) || [];
 
-    const getIcon = (item) => {
-        switch (item.type) {
-            case 'folder': return <Folder size={48} color="#6ab0f3" fill="#6ab0f3" fillOpacity={0.2} />;
-            case 'image': return <ImageIcon size={48} color="#f6ad55" />;
-            default: return <FileText size={48} color="#a0aec0" />;
-        }
+    const open = (item) => {
+        if (item.type === 'dir') setCwd(item.path);
+        else if (item.type === 'disk') bootPC(wm, item.image);
+        else launch(wm.openWindow, 'notes', { path: item.path }, { replace: true });
     };
 
+    const icon = (item) => {
+        if (item.type === 'dir') return <Folder size={40} color="#6ab0f3" fill="#6ab0f3" fillOpacity={0.2} />;
+        if (item.type === 'disk') return <Save size={40} color="#f6ad55" />;
+        return <FileText size={40} color="#a0aec0" />;
+    };
+
+    const atRoot = cwd === '/';
+
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', color: 'var(--text-primary)' }}>
-            {/* Toolbar */}
-            <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                padding: '8px 16px',
-                borderBottom: '1px solid var(--border)',
-                gap: '16px',
-                backgroundColor: 'var(--surface-highlight)'
-            }}>
+        <div className="files">
+            <div className="files-bar">
                 <button
-                    onClick={navigateUp}
-                    disabled={currentPath.length <= 1} // Root check
-                    style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: currentPath.length <= 1 ? 'var(--text-secondary)' : 'var(--text-primary)',
-                        opacity: currentPath.length <= 1 ? 0.5 : 1,
-                        cursor: currentPath.length <= 1 ? 'default' : 'pointer',
-                        display: 'flex',
-                        alignItems: 'center'
-                    }}
+                    className="files-up"
+                    onClick={() => setCwd(fs.resolve('..', cwd))}
+                    disabled={atRoot}
+                    aria-label="Up one folder"
                 >
-                    <ArrowLeft size={20} />
+                    <ArrowLeft size={18} />
                 </button>
-                <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>
-                    {currentPath.length === 1 ? 'Macintosh HD' : currentFolder.name}
-                </span>
+                <span className="files-path">{fs.pretty(cwd)}</span>
             </div>
-
-            {/* Grid View */}
-            <div style={{
-                flex: 1,
-                padding: '24px',
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))',
-                gap: '16px',
-                alignContent: 'start',
-            }}>
-                {currentFolder.children.map(item => (
-                    <div
-                        key={item.id}
-                        onDoubleClick={() => {
-                            if (item.type === 'folder') {
-                                openFolder(item.id);
-                            }
-                        }}
-                        style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            gap: '8px',
-                            padding: '12px',
-                            borderRadius: '8px',
-                            cursor: 'default',
-                            transition: 'background-color 0.2s',
-                        }}
-                        className="file-item"
-                    >
-                        <div style={{ pointerEvents: 'none' }}>
-                            {getIcon(item)}
-                        </div>
-                        <span style={{
-                            fontSize: '0.85rem',
-                            textAlign: 'center',
-                            wordBreak: 'break-word',
-                            color: 'var(--text-primary)'
-                        }}>
-                            {item.name}
-                        </span>
-                        <style jsx>{`
-                .file-item:hover {
-                    background-color: rgba(255, 255, 255, 0.1);
-                }
-            `}</style>
-                    </div>
-                ))}
-
-                {currentFolder.children.length === 0 && (
-                    <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: 'var(--text-secondary)', marginTop: '40px' }}>
-                        Folder is empty
-                    </div>
-                )}
+            <div className="files-body">
+                <nav className="files-places" aria-label="Places">
+                    {PLACES.map(({ label, path, icon: Icon }) => (
+                        <button key={path} className={cwd === path ? 'is-here' : ''} onClick={() => setCwd(path)}>
+                            <Icon size={15} /> {label}
+                        </button>
+                    ))}
+                </nav>
+                <div className="files-grid">
+                    {items.map((item) => (
+                        <button key={item.name} className="files-item" onClick={() => open(item)} title={item.type === 'disk' ? 'Boot this disk' : `Open ${item.name}`}>
+                            {icon(item)}
+                            <span>{item.name}</span>
+                        </button>
+                    ))}
+                    {!items.length && <p className="files-empty">This folder is empty. Try <code>touch</code> or <code>echo hi &gt; note.txt</code> in Terminal.</p>}
+                </div>
             </div>
-
-            {/* Sidebar / Status Bar could be added here */}
         </div>
     );
 }

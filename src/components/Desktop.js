@@ -6,8 +6,7 @@ import { useTheme } from '../context/ThemeContext';
 import Taskbar from './Taskbar';
 import WindowFrame from './WindowFrame';
 import Greeting from './Greeting';
-import FactWidget from './FactWidget';
-import QuoteWidget from './QuoteWidget';
+import DesktopIcons from './DesktopIcons';
 import { AnimatePresence, motion } from 'framer-motion';
 
 const DynamicBackground = () => {
@@ -137,10 +136,7 @@ const DesktopContent = () => {
                 {/* Enable pointer events only for the widgets themselves */}
                 <div style={{ pointerEvents: 'auto', width: '100%', height: '100%', position: 'relative' }}>
                     <Greeting />
-                    <div className="widgets">
-                        <FactWidget />
-                        <QuoteWidget />
-                    </div>
+                    <DesktopIcons />
                 </div>
             </div>
 
