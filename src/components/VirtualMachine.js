@@ -319,11 +319,33 @@ export default function VirtualMachine({ autoBoot }) {
         setPhase('booting');
     };
 
+    // On a phone, full screen also turns the screen sideways, where the PC's
+    // 4:3 desktop is about three times larger than in the upright window
     const fullscreen = () => {
         const el = viewportRef.current;
-        if (document.fullscreenElement) document.exitFullscreen();
-        else el?.requestFullscreen?.().catch(() => {});
+        if (document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+            return;
+        }
+        el?.requestFullscreen?.()
+            .then(() => coarse && screen.orientation?.lock?.('landscape').catch(() => {}))
+            .catch(() => {});
     };
+
+    useEffect(() => {
+        const onChange = () => {
+            if (!document.fullscreenElement) {
+                try { screen.orientation?.unlock?.(); } catch { /* not locked */ }
+            }
+            requestAnimationFrame(fit);
+        };
+        document.addEventListener('fullscreenchange', onChange);
+        window.addEventListener('resize', onChange);
+        return () => {
+            document.removeEventListener('fullscreenchange', onChange);
+            window.removeEventListener('resize', onChange);
+        };
+    }, [fit]);
 
     const currentStage = STAGES.findIndex((s) => s.id === stage);
 
@@ -388,7 +410,7 @@ export default function VirtualMachine({ autoBoot }) {
                 {on && phase !== 'loading' && <span className="pc-num">up {clock(stats.uptime)}</span>}
                 <span className="pc-hint">
                     {on && !coarse && (locked ? 'Esc releases the mouse' : <><MousePointer2 size={12} aria-hidden="true" /> Click the screen to use the mouse</>)}
-                    {on && coarse && 'Drag to move the pointer, tap to click'}
+                    {on && coarse && 'Drag to move, tap to click'}
                     {!on && <>Emulated by <a href="https://github.com/copy/v86" target="_blank" rel="noreferrer">v86</a> in WebAssembly</>}
                 </span>
             </div>

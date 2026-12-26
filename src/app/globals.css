@@ -310,7 +310,7 @@ a {
   }
 }
 
-/* Phones, and a fold when it is open: the cards stack and the dock scrolls */
+/* Phones, and a fold when it is open: the cards stack */
 @media (max-width: 760px) {
   .greeting {
     top: 10%;
@@ -331,21 +331,44 @@ a {
     max-width: 88px;
   }
 
+  .dock::-webkit-scrollbar,
+  .dock-clock {
+    display: none;
+  }
+}
+
+/* Narrower than the full dock (about 780px): it stays a centred pill, narrows
+   its gaps and, if it is still too wide, scrolls */
+@media (max-width: 820px) {
   .dock {
-    left: 8px;
-    right: 8px;
-    transform: none;
-    justify-content: safe center;
-    gap: 0; /* leaves part of the next icon showing, so it is clear the dock scrolls */
+    max-width: calc(100% - 16px);
+    gap: 4px;
     padding: 8px;
+    justify-content: safe center;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
   }
+}
 
-  .dock::-webkit-scrollbar,
-  .dock-clock {
-    display: none;
+/* Phones: a condensed dock. It keeps the main apps and Apps (which lists the
+   rest), and an app outside that set joins it while its window is open. It
+   sits as a pill in the middle and only scrolls if many windows are open. */
+@media (max-width: 600px) {
+  .dock {
+    gap: 0;
+    height: 58px;
+    padding: 6px;
+    border-radius: 20px !important;
+  }
+
+  .dock-app {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .dock-extra {
+    display: none !important;
   }
 }
 
@@ -630,6 +653,17 @@ a {
 @media (max-width: 560px) {
   .pc-stages li:not(.now) { display: none; }
   .pc-hint { display: none; }
+}
+
+/* Touch: buttons a thumb can hit, and on a narrow phone the hint on how to
+   use the pointer replaces the speed and uptime readouts */
+@media (pointer: coarse) {
+  .pc-btn { height: 34px; min-width: 34px; }
+  .pc-bar { height: 46px; gap: 8px; }
+}
+@media (pointer: coarse) and (max-width: 560px) {
+  .pc-hint { display: inline-flex; }
+  .pc-num { display: none; }
 }
 
 /* ── Terminal ── */

@@ -54,7 +54,7 @@ export default function Taskbar() {
                         onClick={() => handleAppClick(app)}
                         aria-label={app.name}
                         title={app.name}
-                        className="dock-app"
+                        className={app.phoneDock || isOpen ? 'dock-app' : 'dock-app dock-extra'}
                         style={{
                             position: 'relative',
                             background: 'transparent',
